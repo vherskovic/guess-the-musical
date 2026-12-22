@@ -118,6 +118,7 @@ export async function api(path, { method = 'GET', query, body } = {}, retried = 
 
 function friendlyError(status, msg = '') {
   if (status === 401) return 'La sesión de Spotify expiró. Vuelve a conectar.';
+  if (status === 403 && /scope/i.test(msg)) return `Falta un permiso de Spotify (${msg}). En el inicio, toca Desconectar y vuelve a conectar.`;
   if (status === 403) return `Spotify no permitió la acción (${msg || 'prohibido'}). Se necesita Spotify Premium, y tu usuario debe estar autorizado en la app del Developer Dashboard.`;
   if (status === 404) return 'No se encontró el dispositivo de Spotify. Abre Spotify en el celular (o parlante) y vuelve a intentar.';
   if (status === 429) return 'Spotify pide esperar un momento (demasiadas solicitudes).';
@@ -127,10 +128,11 @@ function friendlyError(status, msg = '') {
 // ---- Endpoints que usa el juego ------------------------------------------------
 export const getDevices = () => api('/me/player/devices').then((r) => r?.devices || []);
 
+// Sin `market`: Spotify usa el país de la cuenta. market=from_token exigiría el permiso user-read-private.
 export const searchTracks = (q, limit = 10) =>
-  api('/search', { query: { q, type: 'track', limit, market: 'from_token' } }).then((r) => r?.tracks?.items || []);
+  api('/search', { query: { q, type: 'track', limit } }).then((r) => r?.tracks?.items || []);
 
-export const getTrack = (id) => api(`/tracks/${id}`, { query: { market: 'from_token' } });
+export const getTrack = (id) => api(`/tracks/${id}`);
 
 export const playTrack = (deviceId, uri, positionMs = 0) =>
   api('/me/player/play', { method: 'PUT', query: { device_id: deviceId }, body: { uris: [uri], position_ms: Math.floor(positionMs) } });
